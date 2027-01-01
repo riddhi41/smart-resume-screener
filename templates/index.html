@@ -326,7 +326,7 @@
             .header h1 {
                 font-size: 2em;
             }
-            
+
             .content {
                 padding: 20px;
             }
@@ -337,7 +337,8 @@
     <div class="container">
         <div class="header">
             <h1>🎯 Smart Resume Screener</h1>
-            <p>Upload your resume and job description to get an instant fit score</p>
+            <p>Compare your resume and job description on a 0-10 scale</p>
+            <p id="scoringMode">Keyword scoring is used unless an AI model is configured.</p>
         </div>
 
         <div class="content">
@@ -353,9 +354,9 @@
                         </div>
                         <div id="resumeFileName" class="file-name"></div>
                     </div>
-                    
+
                     <div class="divider"><span>OR</span></div>
-                    
+
                     <textarea id="resumeText" name="resume_text" rows="6" placeholder="Paste your resume text here..."></textarea>
                 </div>
 
@@ -370,9 +371,9 @@
                         </div>
                         <div id="jobFileName" class="file-name"></div>
                     </div>
-                    
+
                     <div class="divider"><span>OR</span></div>
-                    
+
                     <textarea id="jobText" name="job_description" rows="6" placeholder="Paste the job description here..."></textarea>
                 </div>
 
@@ -386,7 +387,7 @@
                 <p>Analyzing resume and job description...</p>
             </div>
 
-            <div class="error" id="error"></div>
+            <div class="error" id="error" role="alert"></div>
 
             <div class="result" id="result">
                 <div class="score-display">
@@ -395,6 +396,7 @@
                         <div class="score-max">/10</div>
                     </div>
                     <div class="score-rating" id="scoreRating"></div>
+                    <p id="scoreExplanation" role="status"></p>
                 </div>
 
                 <div class="details">
@@ -417,31 +419,29 @@
         const result = document.getElementById('result');
         const error = document.getElementById('error');
         const submitBtn = document.getElementById('submitBtn');
-        
+
         const resumeFile = document.getElementById('resumeFile');
         const jobFile = document.getElementById('jobFile');
         const resumeFileName = document.getElementById('resumeFileName');
         const jobFileName = document.getElementById('jobFileName');
 
         resumeFile.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                resumeFileName.textContent = `Selected: ${e.target.files[0].name}`;
-                resumeFileName.classList.add('active');
-            }
+            const selected = e.target.files[0];
+            resumeFileName.textContent = selected ? `Selected: ${selected.name}` : '';
+            resumeFileName.classList.toggle('active', Boolean(selected));
         });
 
         jobFile.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                jobFileName.textContent = `Selected: ${e.target.files[0].name}`;
-                jobFileName.classList.add('active');
-            }
+            const selected = e.target.files[0];
+            jobFileName.textContent = selected ? `Selected: ${selected.name}` : '';
+            jobFileName.classList.toggle('active', Boolean(selected));
         });
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const formData = new FormData(form);
-            
+
             loading.classList.add('active');
             result.classList.remove('active');
             error.classList.remove('active');
@@ -455,17 +455,19 @@
 
                 const data = await response.json();
 
-                if (data.success) {
+                if (response.ok && data.success) {
                     document.getElementById('scoreValue').textContent = data.fit_score;
+                    document.getElementById('scoringMode').textContent = data.scoring_mode === 'model' ? 'AI model scoring' : 'Keyword overlap scoring';
+                    document.getElementById('scoreExplanation').textContent = data.explanation;
                     document.getElementById('scoreRating').textContent = data.rating;
                     document.getElementById('scoreRating').style.color = data.color;
                     document.getElementById('scoreCircle').style.borderColor = data.color;
                     document.getElementById('resumePreview').textContent = data.resume_text;
                     document.getElementById('jobPreview').textContent = data.job_description;
-                    
+
                     result.classList.add('active');
                 } else {
-                    error.textContent = data.error || 'An error occurred';
+                    error.textContent = data.error || (typeof data.detail === 'string' ? data.detail : 'Please check your inputs and try again.');
                     error.classList.add('active');
                 }
             } catch (err) {
@@ -479,34 +481,3 @@
     </script>
 </body>
 </html>
-
-
-
-
-
-
-<!--<!DOCTYPE html>
-<html>
-<head>
-    <title>Smart Resume Screener</title>
-</head>
-<body>
-    <h1>Smart Resume Screener</h1>
-    <form action="/score_resume" method="post">
-        <label>Resume Text:</label><br>
-        <textarea name="resume_text" rows="6" cols="60"></textarea><br><br>
-
-        <label>Job Description:</label><br>
-        <textarea name="job_description" rows="6" cols="60"></textarea><br><br>
-
-        <input type="submit" value="Get Fit Score">
-    </form>
-
-    {% if fit_score %}
-        <h2>Result</h2>
-        <p><b>Resume:</b> {{ resume_text }}</p>
-        <p><b>Job Description:</b> {{ job_description }}</p>
-        <p><b>Fit Score:</b> {{ fit_score }} / 10</p>
-    {% endif %}
-</body>
-</html> -->

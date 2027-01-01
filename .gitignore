@@ -1,0 +1,8 @@
+.venv/
+.python/
+.uv-cache/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.test-deps/
